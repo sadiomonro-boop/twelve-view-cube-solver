@@ -660,7 +660,7 @@ function ensureInit(): void {
 // what keeps the 10-cube set inside the 60 s wall with room to spare on a
 // slower sandbox: at ~10M nodes/s, 12M nodes is ~1.2 s per cube worst
 // case, ~12 s of search plus the table build per set.
-const PER_CUBE_BUDGET: i32 = 25000000;
+const PER_CUBE_BUDGET: i32 = 15000000;
 const EMERGENCY_BUDGET: i32 = 8000000;
 
 let inBuf: Uint8Array = new Uint8Array(64);
@@ -968,8 +968,11 @@ export function solve(): i32 {
 
   // Pass 2: improve while the budget lasts and the solution is longer
   // than 17. Each view gets one more try at (bestLen - 1); a success
-  // restarts the scan from the most promising view.
-  while (!aborted && bestLen > 17) {
+  // restarts the scan from the most promising view. Guarded by
+  // bestLen < 999: if pass 1 found nothing, skip straight to the
+  // emergency path instead of burning the whole budget on a cap-998
+  // search that cannot succeed.
+  while (!aborted && bestLen > 17 && bestLen < 999) {
     let improved: bool = false;
     for (let oi: i32 = 0; oi < 12; oi++) {
       if (aborted || bestLen <= 17) break;
